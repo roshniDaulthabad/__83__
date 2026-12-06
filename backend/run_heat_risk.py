@@ -1,7 +1,10 @@
 import requests
-import pandas as pd
-import joblib
 import math
+
+try:
+    from .inference_utils import load_temperature_model, prepare_5day_ml_input
+except ImportError:
+    from inference_utils import load_temperature_model, prepare_5day_ml_input
 
 # -----------------------------
 # LOCATION
@@ -46,65 +49,14 @@ response.raise_for_status()
 data = response.json()
 
 # -----------------------------
-# HOURLY DATA
+# LOAD MODEL & PREPARE 5-DAY ML INPUT
 # -----------------------------
-df = pd.DataFrame(data["hourly"])
-
-df["time"] = pd.to_datetime(df["time"])
-df["date"] = df["time"].dt.date
-
-# -----------------------------
-# DAILY DATA FOR ML
-# -----------------------------
-daily = (
-    df.groupby("date")
-    .agg(
-        temperature_2m_max=("temperature_2m", "max"),
-        temperature_2m_min=("temperature_2m", "min"),
-        temperature_2m_mean=("temperature_2m", "mean"),
-        relative_humidity_2m_mean=("relative_humidity_2m", "mean"),
-        wind_speed_10m_max=("wind_speed_10m", "max"),
-        shortwave_radiation_sum=("shortwave_radiation", "sum")
-    )
-    .reset_index()
-)
-
-# -----------------------------
-# LATEST 5 COMPLETED DAYS
-# -----------------------------
-# The API returns past days + today.
-# Exclude the final/current day for ML input.
-
-latest_5 = daily.iloc[-6:-1]
+model, _ = load_temperature_model()
+X, latest_5 = prepare_5day_ml_input(data["hourly"], model=model, timezone="Asia/Kolkata")
 
 print("\nLATEST 5 DAYS USED FOR ML")
 print("-------------------------")
 print(latest_5)
-
-# -----------------------------
-# ML PREDICTION
-# -----------------------------
-features = [
-    "temperature_2m_max",
-    "temperature_2m_min",
-    "temperature_2m_mean",
-    "relative_humidity_2m_mean",
-    "wind_speed_10m_max",
-    "shortwave_radiation_sum"
-]
-
-input_data = {}
-
-for day in range(5):
-    row = latest_5.iloc[day]
-
-    for feature in features:
-        input_data[f"day_{day + 1}_{feature}"] = row[feature]
-
-X = pd.DataFrame([input_data])
-
-# Load trained model
-model = joblib.load("temperature_model.pkl")
 
 # Predict next-day maximum temperature
 predicted_temperature = model.predict(X)[0]

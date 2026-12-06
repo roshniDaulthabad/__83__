@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: kavach-backend
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120 api:app
+    healthCheckPath: /api/health
+    envVars:
+      - key: AAROH_ENV
+        value: production
+      - key: AAROH_COOKIE_SECURE
+        value: "true"
+      - key: AAROH_COOKIE_SAMESITE
+        value: None
+      - key: AAROH_ENABLE_SCHEDULER
+        value: "false"
+      - key: AAROH_NOTIFICATION_DEV_MODE
+        value: "true"
+      - key: KAVACH_STORAGE_PROVIDER
+        value: r2
+      - key: AAROH_JWT_SECRET
+        sync: false
+      - key: AAROH_CORS_ORIGINS
+        sync: false
+      - key: KAVACH_MONGODB_URI
+        sync: false
+      - key: KAVACH_MONGODB_DB
+        value: kavach_ops
+      - key: KAVACH_R2_BUCKET
+        sync: false
+      - key: KAVACH_R2_ENDPOINT
+        sync: false
+      - key: KAVACH_R2_ACCESS_KEY_ID
+        sync: false
+      - key: KAVACH_R2_SECRET_ACCESS_KEY
+        sync: false

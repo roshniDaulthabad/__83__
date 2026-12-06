@@ -1,0 +1,477 @@
+/* ==========================================================================
+   KAVACH Phase 7A: Neumorphic Application Shell & Shared UI Primitives
+   ========================================================================== */
+
+/* ---------- Floating Neumorphic Sidebar ---------- */
+
+.kavach-sidebar {
+  margin: 16px 0 16px 16px;
+  height: calc(100vh - 32px);
+  top: 16px;
+  border-radius: 24px;
+  background: var(--surface-sidebar);
+  color: var(--text-sidebar);
+  border: 1px solid var(--border-highlight);
+  box-shadow: var(--shadow-raised);
+  padding: 6px 4px;
+  overflow: hidden;
+}
+
+.kavach-sidebar-top {
+  padding: 16px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.sidebar-collapse-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--surface-elevated);
+  color: var(--text-sidebar);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-raised-sm);
+  transition: transform 0.14s ease, box-shadow 0.16s ease, color 0.16s ease;
+}
+
+.sidebar-collapse-btn:hover {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  transform: translateY(-1px);
+}
+
+.sidebar-platform-caption {
+  padding: 12px 16px 4px;
+  color: var(--text-sidebar-muted);
+}
+
+.kavach-sidebar-nav {
+  gap: 8px;
+  padding: 12px;
+}
+
+.kavach-nav-item {
+  border-radius: 14px;
+  padding: 12px 14px;
+  color: var(--text-sidebar-muted);
+  border: 1px solid transparent;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+}
+
+.kavach-nav-item:hover {
+  background: var(--surface-inset);
+  color: var(--text-heading);
+  box-shadow: var(--shadow-inset-sm);
+}
+
+.kavach-nav-item.active {
+  background: var(--accent-primary-grad);
+  color: #ffffff;
+  font-weight: 700;
+  border-color: transparent;
+  box-shadow: var(--shadow-raised-sm), var(--shadow-accent-glow);
+}
+
+.kavach-nav-item.active .kavach-nav-icon {
+  color: #ffffff;
+}
+
+.kavach-nav-badge {
+  background: var(--kavach-saffron);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(242, 140, 40, 0.35);
+}
+
+.kavach-sidebar-footer {
+  padding: 14px 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.sidebar-user-chip {
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 11px 12px;
+  box-shadow: var(--shadow-inset-sm);
+}
+
+.sidebar-user-name {
+  color: var(--text-heading);
+}
+
+.sidebar-user-dept {
+  color: var(--text-sidebar-muted);
+}
+
+.sidebar-user-mini {
+  border-radius: 12px;
+  background: var(--accent-primary-grad);
+  color: #ffffff;
+  box-shadow: var(--shadow-raised-sm);
+}
+
+/* ---------- Spacious Floating Neumorphic Header ---------- */
+
+.kavach-topbar {
+  margin: 16px 28px 0;
+  border-radius: 22px;
+  padding: 16px 24px;
+  background: var(--surface-header);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-highlight);
+  box-shadow: var(--shadow-raised);
+  color: var(--text-primary);
+  gap: 12px;
+}
+
+.kavach-topbar-main {
+  gap: 18px;
+}
+
+.scope-pill {
+  background: var(--surface-inset);
+  color: var(--accent-text);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-inset-sm);
+  border-radius: 999px;
+  padding: 4px 12px;
+}
+
+.scope-pill.scoped {
+  background: var(--accent-primary-grad);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: var(--shadow-raised-sm), var(--shadow-accent-glow);
+}
+
+.tagline-inline,
+.kavach-breadcrumbs,
+.geo-bar-label {
+  color: var(--text-muted);
+}
+
+.breadcrumb-back-btn {
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-heading);
+  box-shadow: var(--shadow-raised-sm);
+  border-radius: 10px;
+  padding: 4px 10px;
+}
+
+.breadcrumb-back-btn:hover {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.breadcrumb-link {
+  color: var(--accent-text);
+}
+
+.breadcrumb-current,
+.topbar-profile-name,
+.topbar-sync-text strong {
+  color: var(--text-heading);
+}
+
+.topbar-sync-text span {
+  color: var(--text-muted);
+}
+
+.topbar-sync-box {
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-inset-sm);
+  border-radius: 14px;
+  padding: 7px 14px;
+}
+
+.topbar-notif-btn,
+.theme-toggle-btn {
+  background: var(--surface-elevated-grad);
+  border: 1px solid var(--border-highlight);
+  color: var(--text-heading);
+  box-shadow: var(--shadow-raised-sm);
+  border-radius: 999px;
+  padding: 8px 14px;
+  transition: background 0.16s ease, box-shadow 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+
+.topbar-notif-btn:hover,
+.theme-toggle-btn:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-text);
+  transform: translateY(-1px);
+}
+
+.topbar-notif-count {
+  background: var(--surface-inset);
+  color: var(--text-secondary);
+  box-shadow: var(--shadow-inset-sm);
+}
+
+.topbar-notif-count.has-unread {
+  background: var(--kavach-saffron);
+  color: #ffffff;
+}
+
+.topbar-profile-box {
+  gap: 10px;
+  padding: 4px 4px 4px 10px;
+  border-radius: 999px;
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-inset-sm);
+}
+
+.global-geo-bar {
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+  gap: 12px;
+}
+
+/* ---------- Cards & Surfaces ---------- */
+
+.ops-card {
+  background: var(--surface-elevated-grad);
+  border: 1px solid var(--border-highlight);
+  border-radius: 22px;
+  padding: 22px 24px;
+  box-shadow: var(--shadow-raised);
+  color: var(--text-primary);
+}
+
+.ops-subtitle {
+  color: var(--text-muted);
+}
+
+.ops-count-badge {
+  background: var(--surface-inset);
+  color: var(--accent-text);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-inset-sm);
+  border-radius: 999px;
+}
+
+/* ---------- Buttons & Auth Tabs ---------- */
+
+.btn-ops-primary,
+.auth-submit-btn {
+  background: var(--accent-primary-grad);
+  color: #ffffff;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  box-shadow: var(--shadow-raised-sm), var(--shadow-accent-glow);
+  transition: filter 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+}
+
+.btn-ops-primary:hover:not(:disabled),
+.auth-submit-btn:hover:not(:disabled) {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+}
+
+.btn-ops-primary:focus-visible,
+.btn-ops-secondary:focus-visible,
+.btn-ops-danger:focus-visible,
+.auth-submit-btn:focus-visible,
+.theme-toggle-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.btn-ops-secondary {
+  background: var(--surface-elevated-grad);
+  color: var(--text-heading);
+  border: 1px solid var(--border-highlight);
+  border-radius: 12px;
+  box-shadow: var(--shadow-raised-sm);
+  transition: background 0.16s ease, box-shadow 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+
+.btn-ops-secondary:hover:not(:disabled) {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-text);
+  transform: translateY(-1px);
+}
+
+.btn-ops-danger {
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+  border: 1px solid var(--status-danger);
+  border-radius: 12px;
+  box-shadow: var(--shadow-raised-sm);
+}
+
+.btn-ops-danger:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.auth-tabs {
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-inset-sm);
+  border-radius: 12px;
+  padding: 5px;
+}
+
+.auth-tab {
+  color: var(--text-muted);
+  border-radius: 9px;
+}
+
+.auth-tab.active {
+  background: var(--surface-elevated);
+  color: var(--accent-text);
+  box-shadow: var(--shadow-raised-sm);
+}
+
+.password-toggle-btn {
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+}
+
+/* ---------- Inputs, Selects & Textareas (Neumorphic Inset) ---------- */
+
+.ops-input,
+.ops-select,
+.ops-textarea {
+  background: var(--surface-inset);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  box-shadow: var(--shadow-inset-sm);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.ops-input::placeholder,
+.ops-textarea::placeholder {
+  color: var(--text-muted);
+}
+
+.ops-input:focus,
+.ops-select:focus,
+.ops-textarea:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+  box-shadow: var(--shadow-inset-sm), var(--focus-ring);
+}
+
+.ops-select option {
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+}
+
+.ops-inline-check {
+  color: var(--text-secondary);
+}
+
+/* ---------- Tables ---------- */
+
+.ops-table-wrap {
+  border-radius: 16px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-base);
+  box-shadow: var(--shadow-inset-sm);
+}
+
+.ops-table th,
+.ops-table td {
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+}
+
+.ops-table th {
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+}
+
+.ops-table tbody tr:hover {
+  background: var(--accent-soft);
+}
+
+/* ---------- Feedback, Loading/Error States & Badges ---------- */
+
+.ops-feedback-ok {
+  background: var(--status-ok-bg);
+  color: var(--status-ok);
+  border-color: var(--status-ok);
+  border-radius: 12px;
+}
+
+.ops-feedback-err {
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+  border-color: var(--status-danger);
+  border-radius: 12px;
+}
+
+.ops-feedback-warn {
+  background: var(--status-warn-bg);
+  color: var(--status-warn);
+  border-color: var(--status-warn);
+  border-radius: 12px;
+}
+
+.ops-state-box {
+  background: var(--surface-inset);
+  color: var(--text-muted);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  box-shadow: var(--shadow-inset-sm);
+}
+
+.ops-state-box.ops-state-error {
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+  border-color: var(--status-danger);
+}
+
+.vbadge-admin {
+  background: var(--status-info-bg);
+  color: var(--status-info);
+}
+
+.vbadge-evidence {
+  background: var(--sev-moderate-bg);
+  color: var(--sev-moderate);
+}
+
+.vbadge-officer {
+  background: var(--status-ok-bg);
+  color: var(--status-ok);
+}
+
+.vbadge-official {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+/* ---------- Responsive Shell Adjustments ---------- */
+
+@media (max-width: 960px) {
+  .kavach-topbar {
+    margin: 12px 16px 0;
+    padding: 14px 16px;
+  }
+}
+
+@media (max-width: 720px) {
+  .kavach-sidebar {
+    margin: 10px 12px 0;
+    height: auto;
+    border-radius: 18px;
+  }
+  .kavach-topbar {
+    margin: 10px 12px 0;
+    border-radius: 18px;
+  }
+  .topbar-profile-box {
+    flex-wrap: wrap;
+    border-radius: 14px;
+    padding: 6px 10px;
+  }
+}

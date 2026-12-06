@@ -1,0 +1,115 @@
+{
+  "historical_dataset": {
+    "path": "historical_3day_weather.csv",
+    "rows_total": 4345,
+    "date_range": "2015-01-14 to 2026-11-23"
+  },
+  "test_window": {
+    "issue_start_date": "2025-01-01",
+    "issue_end_date": "2026-11-20",
+    "target_d1_start_date": "2025-01-02",
+    "target_d3_end_date": "2026-11-23",
+    "rows": 689
+  },
+  "obs_only_train_rows": 3636,
+  "hybrid_train_rows_holdout": 1072,
+  "hybrid_total_rows_final_fit": 1764,
+  "horizons": {
+    "day_1": {
+      "persistence": {
+        "mae": 1.2206,
+        "rmse": 1.6321,
+        "r2": 0.7431
+      },
+      "obs_only_rf": {
+        "mae": 1.079,
+        "rmse": 1.4242,
+        "r2": 0.8044
+      },
+      "obs_only_hgb": {
+        "mae": 1.1012,
+        "rmse": 1.4499,
+        "r2": 0.7972
+      },
+      "openmeteo_nwp": {
+        "mae": 0.8086,
+        "rmse": 1.1183,
+        "r2": 0.8794
+      },
+      "hybrid_ridge_holdout": {
+        "mae": 0.8066,
+        "rmse": 1.0523,
+        "r2": 0.8932
+      },
+      "hybrid_ridge_expanding_cv_mean": {
+        "mae": 0.8673,
+        "rmse": 1.1453,
+        "r2": 0.872
+      }
+    },
+    "day_2": {
+      "persistence": {
+        "mae": 1.4157,
+        "rmse": 1.8434,
+        "r2": 0.6718
+      },
+      "obs_only_rf": {
+        "mae": 1.2177,
+        "rmse": 1.567,
+        "r2": 0.7628
+      },
+      "obs_only_hgb": {
+        "mae": 1.231,
+        "rmse": 1.5902,
+        "r2": 0.7558
+      },
+      "openmeteo_nwp": {
+        "mae": 0.92,
+        "rmse": 1.2708,
+        "r2": 0.844
+      },
+      "hybrid_ridge_holdout": {
+        "mae": 0.9065,
+        "rmse": 1.1933,
+        "r2": 0.8625
+      },
+      "hybrid_ridge_expanding_cv_mean": {
+        "mae": 0.9641,
+        "rmse": 1.2745,
+        "r2": 0.8431
+      }
+    },
+    "day_3": {
+      "persistence": {
+        "mae": 1.5106,
+        "rmse": 1.9515,
+        "r2": 0.6318
+      },
+      "obs_only_rf": {
+        "mae": 1.2845,
+        "rmse": 1.6412,
+        "r2": 0.7396
+      },
+      "obs_only_hgb": {
+        "mae": 1.2856,
+        "rmse": 1.6592,
+        "r2": 0.7339
+      },
+      "openmeteo_nwp": {
+        "mae": 1.0424,
+        "rmse": 1.3964,
+        "r2": 0.8115
+      },
+      "hybrid_ridge_holdout": {
+        "mae": 1.0054,
+        "rmse": 1.2916,
+        "r2": 0.8387
+      },
+      "hybrid_ridge_expanding_cv_mean": {
+        "mae": 1.0465,
+        "rmse": 1.3729,
+        "r2": 0.8194
+      }
+    }
+  }
+}

@@ -1,0 +1,180 @@
+/* ==========================================================================
+   KAVACH Neumorphic Design System — Semantic Tokens (Phase 7A Palette)
+   ========================================================================== */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Typography */
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Manrope", "Inter", system-ui, sans-serif;
+
+  /* Backgrounds & Surfaces (Soft Sky-Blue & White Neumorphic) */
+  --bg-canvas: linear-gradient(145deg, #dceeff 0%, #eaf4ff 52%, #ffffff 100%);
+  --bg-canvas-solid: #eaf4ff;
+  --surface-base: #f2f8ff;
+  --surface-elevated: #f8fbff;
+  --surface-elevated-grad: linear-gradient(145deg, #ffffff 0%, #f3f9ff 100%);
+  --surface-inset: #e3effc;
+  --surface-subtle: #edf5ff;
+  --surface-sidebar: linear-gradient(180deg, #ffffff 0%, #f1f7ff 100%);
+  --surface-header: linear-gradient(135deg, rgba(255, 255, 255, 0.94) 0%, rgba(242, 248, 255, 0.92) 100%);
+  --surface-overlay: rgba(23, 54, 93, 0.42);
+
+  /* Neumorphic Shadows (Soft Shadow #C5D8EA + White Specular Highlight) */
+  --shadow-raised: 10px 10px 22px rgba(197, 216, 234, 0.85), -10px -10px 22px rgba(255, 255, 255, 0.96);
+  --shadow-raised-sm: 5px 5px 12px rgba(197, 216, 234, 0.72), -5px -5px 12px rgba(255, 255, 255, 0.94);
+  --shadow-raised-lg: 14px 14px 30px rgba(197, 216, 234, 0.9), -12px -12px 26px rgba(255, 255, 255, 0.98);
+  --shadow-inset: inset 5px 5px 12px rgba(197, 216, 234, 0.78), inset -5px -5px 12px rgba(255, 255, 255, 0.94);
+  --shadow-inset-sm: inset 3px 3px 7px rgba(197, 216, 234, 0.72), inset -3px -3px 7px rgba(255, 255, 255, 0.92);
+  --shadow-accent-glow: 0 8px 20px rgba(85, 168, 245, 0.34);
+
+  /* Typography Colors */
+  --text-heading: #17365d;
+  --text-primary: #20344d;
+  --text-secondary: #345173;
+  --text-muted: #5a7494;
+  --text-on-accent: #ffffff;
+  --text-sidebar: #17365d;
+  --text-sidebar-muted: #536e8f;
+
+  /* Borders & Focus */
+  --border-subtle: rgba(197, 216, 234, 0.7);
+  --border-strong: rgba(85, 168, 245, 0.55);
+  --border-highlight: rgba(255, 255, 255, 0.96);
+  --focus-ring: 0 0 0 3px rgba(85, 168, 245, 0.35);
+
+  /* Interactive Accents (Primary Blue #55A8F5 + AA-safe text accent) */
+  --accent-primary: #55a8f5;
+  --accent-primary-grad: linear-gradient(135deg, #6ab8ff 0%, #3b93e8 100%);
+  --accent-primary-hover: #3b93e8;
+  --accent-text: #0f5699;
+  --accent-soft: #e3f1ff;
+  --accent-border: rgba(85, 168, 245, 0.52);
+
+  /* Semantic Severity Colors */
+  --sev-low: #15803d;
+  --sev-low-bg: #dcfce7;
+  --sev-moderate: #b45309;
+  --sev-moderate-bg: #fef3c7;
+  --sev-high: #c2410c;
+  --sev-high-bg: #ffedd5;
+  --sev-critical: #b91c1c;
+  --sev-critical-bg: #fee2e2;
+
+  /* Status & Feedback States */
+  --status-ok: #15803d;
+  --status-ok-bg: #dcfce7;
+  --status-warn: #b45309;
+  --status-warn-bg: #fef3c7;
+  --status-danger: #b91c1c;
+  --status-danger-bg: #fee2e2;
+  --status-info: #0f5699;
+  --status-info-bg: #e3f1ff;
+
+  /* Legacy Alias Tokens */
+  --kavach-navy: #17365d;
+  --kavach-navy-deep: #0f2642;
+  --kavach-blue: #0f5699;
+  --kavach-blue-soft: #e3f1ff;
+  --kavach-saffron: #f28c28;
+  --kavach-saffron-soft: #fff4e8;
+  --kavach-green: #18845b;
+  --kavach-green-soft: #e9f6f0;
+  --kavach-bg: #eaf4ff;
+  --kavach-surface: #f8fbff;
+  --kavach-text: #20344d;
+  --kavach-muted: #5a7494;
+  --kavach-border: rgba(197, 216, 234, 0.8);
+  --kavach-danger: #b91c1c;
+  --kavach-warn: #b45309;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Typography */
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Manrope", "Inter", system-ui, sans-serif;
+
+  /* Backgrounds & Surfaces (Deep Black & Navy Neumorphic) */
+  --bg-canvas: linear-gradient(145deg, #050911 0%, #080e19 52%, #0e192d 100%);
+  --bg-canvas-solid: #080e19;
+  --surface-base: #0e1829;
+  --surface-elevated: #111d30;
+  --surface-elevated-grad: linear-gradient(145deg, #15243c 0%, #101b2e 100%);
+  --surface-inset: #0a1220;
+  --surface-subtle: #172740;
+  --surface-sidebar: linear-gradient(180deg, #121f34 0%, #0b1424 100%);
+  --surface-header: linear-gradient(135deg, rgba(23, 39, 64, 0.92) 0%, rgba(17, 29, 48, 0.92) 100%);
+  --surface-overlay: rgba(3, 6, 12, 0.76);
+
+  /* Dark Neumorphic Shadows */
+  --shadow-raised: 10px 10px 24px rgba(2, 5, 11, 0.86), -6px -6px 16px rgba(36, 59, 96, 0.3);
+  --shadow-raised-sm: 5px 5px 12px rgba(2, 5, 11, 0.76), -3px -3px 10px rgba(36, 59, 96, 0.26);
+  --shadow-raised-lg: 14px 14px 32px rgba(2, 5, 11, 0.92), -8px -8px 20px rgba(36, 59, 96, 0.34);
+  --shadow-inset: inset 5px 5px 12px rgba(2, 5, 11, 0.84), inset -4px -4px 10px rgba(36, 59, 96, 0.25);
+  --shadow-inset-sm: inset 3px 3px 7px rgba(2, 5, 11, 0.78), inset -2px -2px 6px rgba(36, 59, 96, 0.22);
+  --shadow-accent-glow: 0 8px 22px rgba(85, 184, 255, 0.28);
+
+  /* Typography Colors */
+  --text-heading: #f1f6ff;
+  --text-primary: #f1f6ff;
+  --text-secondary: #cddbf0;
+  --text-muted: #9baec7;
+  --text-on-accent: #061426;
+  --text-sidebar: #f1f6ff;
+  --text-sidebar-muted: #9baec7;
+
+  /* Borders & Focus */
+  --border-subtle: rgba(65, 98, 148, 0.32);
+  --border-strong: rgba(85, 184, 255, 0.5);
+  --border-highlight: rgba(148, 197, 255, 0.14);
+  --focus-ring: 0 0 0 3px rgba(85, 184, 255, 0.38);
+
+  /* Interactive Accents (Electric Sky Blue #55B8FF) */
+  --accent-primary: #55b8ff;
+  --accent-primary-grad: linear-gradient(135deg, #6bc4ff 0%, #2f96e8 100%);
+  --accent-primary-hover: #7cc9ff;
+  --accent-text: #55b8ff;
+  --accent-soft: rgba(85, 184, 255, 0.14);
+  --accent-border: rgba(85, 184, 255, 0.45);
+
+  /* Semantic Severity Colors */
+  --sev-low: #4ade80;
+  --sev-low-bg: rgba(34, 197, 94, 0.16);
+  --sev-moderate: #fbbf24;
+  --sev-moderate-bg: rgba(245, 158, 11, 0.18);
+  --sev-high: #fb923c;
+  --sev-high-bg: rgba(249, 115, 22, 0.18);
+  --sev-critical: #f87171;
+  --sev-critical-bg: rgba(239, 68, 68, 0.2);
+
+  /* Status & Feedback States */
+  --status-ok: #4ade80;
+  --status-ok-bg: rgba(34, 197, 94, 0.16);
+  --status-warn: #fbbf24;
+  --status-warn-bg: rgba(245, 158, 11, 0.18);
+  --status-danger: #f87171;
+  --status-danger-bg: rgba(239, 68, 68, 0.2);
+  --status-info: #55b8ff;
+  --status-info-bg: rgba(85, 184, 255, 0.16);
+
+  /* Legacy Alias Tokens */
+  --kavach-navy: #111d30;
+  --kavach-navy-deep: #080e19;
+  --kavach-blue: #55b8ff;
+  --kavach-blue-soft: rgba(85, 184, 255, 0.14);
+  --kavach-saffron: #fb923c;
+  --kavach-saffron-soft: rgba(249, 115, 22, 0.16);
+  --kavach-green: #4ade80;
+  --kavach-green-soft: rgba(34, 197, 94, 0.16);
+  --kavach-bg: #080e19;
+  --kavach-surface: #111d30;
+  --kavach-text: #f1f6ff;
+  --kavach-muted: #9baec7;
+  --kavach-border: rgba(65, 98, 148, 0.34);
+  --kavach-danger: #f87171;
+  --kavach-warn: #fbbf24;
+}

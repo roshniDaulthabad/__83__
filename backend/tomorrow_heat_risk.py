@@ -1,7 +1,11 @@
 import requests
 import pandas as pd
-import joblib
 import math
+
+try:
+    from .inference_utils import load_temperature_model, prepare_5day_ml_input
+except ImportError:
+    from inference_utils import load_temperature_model, prepare_5day_ml_input
 
 # ============================================================
 # LOCATION
@@ -60,63 +64,17 @@ hourly["time"] = pd.to_datetime(hourly["time"])
 hourly["date"] = hourly["time"].dt.date
 
 # ============================================================
-# PREPARE DAILY DATA FOR ML
+# LOAD TRAINED MODEL & CREATE VALIDATED ML INPUT
 # ============================================================
-daily_history = (
-    hourly.groupby("date")
-    .agg(
-        temperature_2m_max=("temperature_2m", "max"),
-        temperature_2m_min=("temperature_2m", "min"),
-        temperature_2m_mean=("temperature_2m", "mean"),
-        relative_humidity_2m_mean=("relative_humidity_2m", "mean"),
-        wind_speed_10m_max=("wind_speed_10m", "max"),
-        shortwave_radiation_sum=("shortwave_radiation", "sum")
-    )
-    .reset_index()
-)
-
-# ============================================================
-# GET THE LAST 5 COMPLETED DAYS
-# ============================================================
+model, _ = load_temperature_model()
 today = pd.Timestamp.now(tz="Asia/Kolkata").date()
 
-completed_days = daily_history[
-    daily_history["date"] < today
-]
-
-latest_5 = completed_days.tail(5)
-
-if len(latest_5) < 5:
-    raise ValueError("Not enough completed days available for ML prediction.")
-
-# ============================================================
-# LOAD TRAINED MODEL
-# ============================================================
-model = joblib.load("temperature_model.pkl")
-
-# These MUST match the training dataset
-features = [
-    "temperature_2m_max",
-    "temperature_2m_min",
-    "temperature_2m_mean",
-    "relative_humidity_2m_mean",
-    "wind_speed_10m_max",
-    "shortwave_radiation_sum"
-]
-
-# ============================================================
-# CREATE ML INPUT
-# ============================================================
-input_data = {}
-
-for day in range(5):
-
-    row = latest_5.iloc[day]
-
-    for feature in features:
-        input_data[f"day_{day + 1}_{feature}"] = row[feature]
-
-X = pd.DataFrame([input_data])
+X, latest_5 = prepare_5day_ml_input(
+    hourly,
+    model=model,
+    timezone="Asia/Kolkata",
+    today_date=today,
+)
 
 # ============================================================
 # PREDICT TOMORROW'S MAXIMUM TEMPERATURE

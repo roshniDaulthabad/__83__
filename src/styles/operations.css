@@ -1,0 +1,218 @@
+/* ==========================================================================
+   KAVACH Phase 7B: Operational, Field, Notifications, Admin & Auth Pages
+   ========================================================================== */
+
+/* ---------- Auth Shell & Cards ---------- */
+
+.auth-hero-panel,
+.auth-card {
+  background: var(--surface-elevated-grad);
+  border: 1px solid var(--border-highlight);
+  border-radius: 24px;
+  padding: 32px 30px;
+  box-shadow: var(--shadow-raised-lg);
+  color: var(--text-primary);
+}
+
+.auth-hero-panel {
+  border-top: 5px solid var(--accent-primary);
+}
+
+.auth-coverage-strip {
+  color: var(--accent-text);
+  border-top-color: var(--border-subtle);
+}
+
+/* ---------- Legacy / Monitoring Cards & Grids ---------- */
+
+.card {
+  background: var(--surface-elevated-grad);
+  border: 1px solid var(--border-highlight);
+  border-radius: 22px;
+  padding: 22px 24px;
+  box-shadow: var(--shadow-raised);
+  color: var(--text-primary);
+}
+
+.card-subheading {
+  color: var(--text-muted);
+}
+
+.command-badge {
+  background: var(--surface-inset);
+  color: var(--accent-text);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-inset-sm);
+  border-radius: 999px;
+}
+
+.section-divider {
+  border-color: var(--border-subtle);
+}
+
+/* ---------- Operational List/Detail Split, Subpanels & Forms ---------- */
+
+.ops-subpanel,
+.ops-create-form,
+.ops-workflow-form,
+.ops-reason-box {
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow-inset-sm);
+  color: var(--text-primary);
+}
+
+.ops-list-item.selected,
+.ops-list-item.active {
+  border-color: var(--accent-primary);
+  background: var(--accent-soft);
+  box-shadow: var(--shadow-raised-sm), var(--shadow-accent-glow);
+}
+
+.ops-item-title,
+.ops-description,
+.ops-timeline-note {
+  color: var(--text-heading);
+}
+
+.ops-item-meta,
+.ops-timeline-meta,
+.ops-kv-grid span {
+  color: var(--text-muted);
+}
+
+.ops-kv-grid > div {
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 10px 12px;
+  box-shadow: var(--shadow-inset-sm);
+}
+
+.ops-kv-grid strong {
+  color: var(--text-heading);
+}
+
+.ops-mini-stat {
+  background: var(--surface-elevated-grad);
+  border: 1px solid var(--border-highlight);
+  border-radius: 16px;
+  padding: 14px 16px;
+  box-shadow: var(--shadow-raised-sm);
+}
+
+.ops-mini-stat strong {
+  color: var(--text-heading);
+}
+
+.ops-mini-stat span {
+  color: var(--text-muted);
+}
+
+.ops-timeline li,
+.ops-compact-list li,
+.ops-pref-list li {
+  background: var(--surface-elevated-grad);
+  border: 1px solid var(--border-highlight);
+  border-radius: 14px;
+  padding: 12px 14px;
+  box-shadow: var(--shadow-raised-sm);
+  color: var(--text-primary);
+}
+
+/* ---------- Approve / Reject Action Buttons ---------- */
+
+.btn-ops-approve {
+  background: var(--status-ok-bg);
+  color: var(--status-ok);
+  border: 1px solid var(--status-ok);
+  border-radius: 12px;
+  box-shadow: var(--shadow-raised-sm);
+}
+
+.btn-ops-approve:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.btn-ops-reject {
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+  border: 1px solid var(--status-danger);
+  border-radius: 12px;
+  box-shadow: var(--shadow-raised-sm);
+}
+
+.btn-ops-reject:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+/* ---------- Severity, Review & Status Pills ---------- */
+
+.sev-pill,
+.ops-review-pill,
+.ops-status-pill {
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-inset);
+  color: var(--text-secondary);
+  box-shadow: var(--shadow-inset-sm);
+}
+
+.sev-pill.sev-low,
+.severity-badge.sev-low {
+  background: var(--sev-low-bg);
+  color: var(--sev-low);
+  border-color: var(--sev-low);
+}
+
+.sev-pill.sev-moderate,
+.severity-badge.sev-moderate {
+  background: var(--sev-moderate-bg);
+  color: var(--sev-moderate);
+  border-color: var(--sev-moderate);
+}
+
+.sev-pill.sev-high,
+.severity-badge.sev-high {
+  background: var(--sev-high-bg);
+  color: var(--sev-high);
+  border-color: var(--sev-high);
+}
+
+.sev-pill.sev-critical,
+.severity-badge.sev-critical {
+  background: var(--sev-critical-bg);
+  color: var(--sev-critical);
+  border-color: var(--sev-critical);
+}
+
+.demo-data-badge {
+  background: var(--status-warn-bg);
+  color: var(--status-warn);
+  border: 1px solid var(--status-warn);
+  border-radius: 999px;
+}
+
+/* ---------- Brand Preview Page ---------- */
+
+.brand-token-card {
+  background: var(--surface-elevated-grad);
+  border: 1px solid var(--border-highlight);
+  border-radius: 18px;
+  padding: 16px;
+  box-shadow: var(--shadow-raised-sm);
+  color: var(--text-primary);
+}
+
+@media (max-width: 720px) {
+  .auth-hero-panel,
+  .auth-card,
+  .card {
+    border-radius: 18px;
+    padding: 18px;
+  }
+}

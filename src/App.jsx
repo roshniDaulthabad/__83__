@@ -1,900 +1,646 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import "./App.css";
-import { cityStatus, weatherData, healthData } from "./data/mockdata";
+import "./styles/primitives.css";
+import "./styles/overview.css";
+import "./styles/hazard-detail.css";
+import "./styles/operations.css";
+import { API_BASE, authorizedJson, readCookie, refreshSessionRequest } from "./authClient";
+import AuthPanel from "./components/AuthPanel";
+import KAVACHSidebar from "./components/KAVACHSidebar";
+import KAVACHHeader from "./components/KAVACHHeader";
+import NationalOverview from "./components/NationalOverview";
+import HazardDetailLayout from "./components/HazardDetailLayout";
+import UnifiedAlertCentre from "./components/UnifiedAlertCentre";
+import IncidentManagement from "./components/IncidentManagement";
+import ResourceManagementPanel from "./components/ResourceManagementPanel";
+import DepartmentTasksPanel from "./components/DepartmentTasksPanel";
+import FieldReportsPanel from "./components/FieldReportsPanel";
+import NotificationsPanel from "./components/NotificationsPanel";
+import SourceHealthPanel from "./components/SourceHealthPanel";
+import AdminUsersPanel from "./components/AdminUsersPanel";
+import HazardMonitoringPanel from "./components/HazardMonitoringPanel";
+import BrandPreviewPanel from "./components/BrandPreviewPanel";
+import { HAZARD_BY_SLUG } from "./data/hazardCatalog";
 
-function App() {
-  const [activeLayer, setActiveLayer] = useState("heat");
-  const [message, setMessage] = useState("");
-  const [alertOverride, setAlertOverride] = useState(null);
-  // const [alertLevel, setAlertLevel] = useState(cityStatus.alertLevel);
+function parseRoute(pathname) {
+  const clean = String(pathname || "/").replace(/\/+$/, "") || "/";
+  if (clean.startsWith("/hazards/")) {
+    const slug = decodeURIComponent(clean.slice("/hazards/".length));
+    return { view: "hazard-detail", slug, navId: "hazards" };
+  }
+  switch (clean) {
+    case "/alerts-incidents":
+      return { view: "alerts-incidents", navId: "alerts-incidents" };
+    case "/response":
+      return { view: "response", navId: "response" };
+    case "/field-reports":
+      return { view: "field-reports", navId: "field-reports" };
+    case "/notifications":
+      return { view: "notifications", navId: "notifications" };
+    case "/admin":
+      return { view: "admin", navId: "admin" };
+    case "/brand-preview":
+      return { view: "brand-preview", navId: "overview" };
+    default:
+      return { view: "overview", navId: "overview" };
+  }
+}
 
-  const [liveData, setLiveData] = useState(null);
-  const [loading, setLoading] = useState(true);
+export default function App() {
+  const [theme, setTheme] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem("kavach_theme");
+      return saved === "dark" || saved === "light" ? saved : "light";
+    } catch {
+      return "light";
+    }
+  });
+  const [currentPath, setCurrentPath] = useState(() => window.location.pathname || "/");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
-  // Live condition data: strictly uses live sensor readings
-  const currentRisk = liveData?.current?.risk || weatherData.riskLevel;
-  const tomorrowRisk = liveData?.thermal_stress?.risk || weatherData.riskLevel;
+  const [geographyStates, setGeographyStates] = useState([]);
+  const [geoScope, setGeoScope] = useState({ state: "", district: "" });
 
-  const liveWBGT =
-    liveData?.current?.wbgt ??
-    weatherData.wbgt;
+  const [authChecking, setAuthChecking] = useState(() => Boolean(readCookie("aaroh_csrf_token")));
+  const [session, setSession] = useState(null);
+  const [currentUser, setCurrentUser] = useState(null);
+  const [sessionNotice, setSessionNotice] = useState("");
 
-  // Standardized 4-tier alert mapping: LOW -> GREEN, MODERATE -> YELLOW, HIGH -> ORANGE, EXTREME -> RED
-  const riskToAlert = (risk) => {
-    const value = String(risk || "").toUpperCase();
-    if (value.includes("EXTREME")) return "RED";
-    if (value.includes("HIGH")) return "ORANGE";
-    if (value.includes("MODERATE")) return "YELLOW";
-    return "GREEN";
+  const [incidentDraft, setIncidentDraft] = useState({
+    hazardCategory: "Heatwave",
+    severity: "Moderate",
+    title: "",
+    location: "",
+    linkedAlertId: "",
+  });
+
+  const [liveHeatData, setLiveHeatData] = useState(null);
+  const [loadingHeat, setLoadingHeat] = useState(true);
+  const [forecast3dData, setForecast3dData] = useState(null);
+  const [forecast3dLoading, setForecast3dLoading] = useState(true);
+  const [forecast3dError, setForecast3dError] = useState("");
+  const [weatherLocations, setWeatherLocations] = useState([
+    {
+      location_id: "yamnampet-tg",
+      name: "Yamnampet, Ghatkesar, Telangana",
+      state: "Telangana",
+      district: "Medchal-Malkajgiri",
+      model_location_match: true,
+    },
+  ]);
+  const [selectedLocationId, setSelectedLocationId] = useState("yamnampet-tg");
+
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [liveSyncTick, setLiveSyncTick] = useState(0);
+  const [streamStatus, setStreamStatus] = useState("CONNECTING");
+  const [streamFreshness, setStreamFreshness] = useState(null);
+
+  const route = parseRoute(currentPath);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      window.localStorage.setItem("kavach_theme", theme);
+    } catch {
+      // Ignore storage quota / privacy mode errors
+    }
+  }, [theme]);
+
+  const handleToggleTheme = () => {
+    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
   };
 
-  const overviewAlert =
-    alertOverride || riskToAlert(currentRisk);
+  useEffect(() => {
+    const onPopState = () => {
+      setCurrentPath(window.location.pathname || "/");
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
 
-  const formatPeakTime = (timeStr) => {
-    if (!timeStr) return "--";
-    try {
-      const match = String(timeStr).match(/(?:T|\s)(\d{1,2}):(\d{2})/);
-      if (match) {
-        const hour = parseInt(match[1], 10);
-        const min = match[2];
-        const ampm = hour >= 12 ? "PM" : "AM";
-        const hour12 = hour % 12 || 12;
-        return `${String(hour).padStart(2, "0")}:${min} (${hour12}:${min} ${ampm})`;
-      }
-      const date = new Date(timeStr);
-      if (!isNaN(date.getTime())) {
-        return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: true });
-      }
-      return String(timeStr);
-    } catch {
-      return String(timeStr);
+  const navigateTo = (nextPath) => {
+    const target = nextPath || "/";
+    if (window.location.pathname !== target) {
+      window.history.pushState({}, "", target);
+    }
+    setCurrentPath(target);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleBack = () => {
+    if (window.history.length > 1 && route.view !== "overview") {
+      window.history.back();
+    } else {
+      navigateTo("/");
     }
   };
 
-  /* ---------------------------------------------------------
-     EXISTING API — DO NOT CHANGE
-  --------------------------------------------------------- */
+  const handleChangeGeoScope = ({ state, district }) => {
+    setGeoScope({ state: state || "", district: district || "" });
+  };
 
+  const handleResetGeoScope = () => {
+    setGeoScope({ state: "", district: "" });
+  };
+
+  const sessionCallbacks = useMemo(
+    () => ({
+      onTokenRefreshed: (data) => {
+        setSession({
+          accessToken: data.access_token,
+          csrfToken: data.csrf_token || "",
+        });
+        setCurrentUser(data.user);
+      },
+      onSessionExpired: (notice) => {
+        setSession(null);
+        setCurrentUser(null);
+        setSessionNotice(notice || "Your session expired. Please sign in again.");
+      },
+    }),
+    []
+  );
+
+  // Restore session, weather stations, and national India State/District hierarchy
   useEffect(() => {
-    fetch("http://127.0.0.1:5000/api/heat-risk")
+    const csrfCookie = readCookie("aaroh_csrf_token");
+    if (csrfCookie) {
+      refreshSessionRequest(csrfCookie)
+        .then((data) => {
+          setSession({
+            accessToken: data.access_token,
+            csrfToken: data.csrf_token || csrfCookie,
+          });
+          setCurrentUser(data.user);
+          setSessionNotice("");
+          setAuthChecking(false);
+        })
+        .catch(() => {
+          setSession(null);
+          setCurrentUser(null);
+          setAuthChecking(false);
+        });
+    }
+
+    fetch(`${API_BASE}/api/geography/hierarchy`)
       .then((response) => response.json())
       .then((data) => {
-        console.log("UDSS API:", data);
-        setLiveData(data);
-        setLoading(false);
+        if (data?.success && Array.isArray(data.states)) {
+          setGeographyStates(data.states);
+        }
       })
-      .catch((error) => {
-        console.error("API error:", error);
-        setLoading(false);
-      });
+      .catch(() => {});
   }, []);
 
-  /* ---------------------------------------------------------
-     NAVIGATION
-  --------------------------------------------------------- */
+  // Keep available monitoring locations strictly scoped to active geoScope
+  useEffect(() => {
+    let cancelled = false;
+    const params = new URLSearchParams();
+    if (geoScope.state) params.set("state", geoScope.state);
+    if (geoScope.district) params.set("district", geoScope.district);
+    const qs = params.toString();
 
-  const scrollToSection = (id) => {
-    document.getElementById(id)?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
+    fetch(`${API_BASE}/api/weather/locations${qs ? `?${qs}` : ""}`)
+      .then((response) => response.json())
+      .then((data) => {
+        if (!cancelled && data?.success && Array.isArray(data.locations) && data.locations.length > 0) {
+          setWeatherLocations(data.locations);
+          const nextId = data.default_location_id || data.locations[0].location_id;
+          if (nextId) {
+            setSelectedLocationId(nextId);
+          }
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [geoScope.state, geoScope.district]);
+
+  // Load Heatwave ML & 3-day telemetry (strictly respecting location & geoScope)
+  useEffect(() => {
+    let cancelled = false;
+    const params = new URLSearchParams();
+    if (selectedLocationId) params.set("location_id", selectedLocationId);
+    if (geoScope.state) params.set("state", geoScope.state);
+    if (geoScope.district) params.set("district", geoScope.district);
+    const qs = params.toString() ? `?${params.toString()}` : "";
+
+    fetch(`${API_BASE}/api/heat-risk${qs}`)
+      .then((response) => response.json())
+      .then((data) => {
+        if (!cancelled) {
+          setLiveHeatData(data);
+          setLoadingHeat(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setLoadingHeat(false);
+      });
+
+    fetch(`${API_BASE}/api/heat-forecast${qs}`)
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok || !data?.success) {
+          throw new Error(data?.error || `HTTP ${response.status}`);
+        }
+        return data;
+      })
+      .then((data) => {
+        if (!cancelled) {
+          setForecast3dData(data);
+          setForecast3dError("");
+          setForecast3dLoading(false);
+        }
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          setForecast3dError(error?.message || "3-day forecast service unavailable");
+          setForecast3dLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedLocationId, geoScope.state, geoScope.district]);
+
+  // Live SSE / polling stream & unread notification badge sync
+  useEffect(() => {
+    if (!session?.accessToken) return undefined;
+
+    let es = null;
+    if (typeof EventSource !== "undefined") {
+      es = new EventSource(`${API_BASE}/api/stream/updates`, { withCredentials: true });
+      es.addEventListener("dashboard_update", (ev) => {
+        try {
+          const payload = JSON.parse(ev.data);
+          setStreamFreshness(payload);
+          setStreamStatus("LIVE_STREAM");
+          setLiveSyncTick((t) => t + 1);
+        } catch {
+          // ignore malformed event frames
+        }
+      });
+      es.addEventListener("heartbeat", (ev) => {
+        try {
+          const payload = JSON.parse(ev.data);
+          setStreamFreshness((prev) => ({ ...(prev || {}), ...payload }));
+          setStreamStatus("LIVE_STREAM");
+        } catch {
+          setStreamStatus("LIVE_STREAM");
+        }
+      });
+      es.onerror = () => {
+        setStreamStatus("POLLING_FALLBACK");
+      };
+    }
+
+    const fallbackInterval = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        setLiveSyncTick((t) => t + 1);
+      }
+    }, 30000);
+
+    return () => {
+      if (es) es.close();
+      window.clearInterval(fallbackInterval);
+    };
+  }, [session?.accessToken]);
+
+  useEffect(() => {
+    if (!session?.accessToken) return undefined;
+    let cancelled = false;
+    authorizedJson("/api/notifications?unread_only=true", { method: "GET" }, session, sessionCallbacks)
+      .then((data) => {
+        if (!cancelled && typeof data?.unread_count === "number") {
+          setUnreadNotifications(data.unread_count);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [session, sessionCallbacks, liveSyncTick]);
+
+  const handleAuthenticated = (data) => {
+    setSession({
+      accessToken: data.access_token,
+      csrfToken: data.csrf_token || "",
     });
+    setCurrentUser(data.user);
+    setSessionNotice("");
   };
 
-  /* ---------------------------------------------------------
-     ACTIONS
-  --------------------------------------------------------- */
-
-  const handleAction = (action) => {
-    setMessage(action);
+  const handleLogout = async () => {
+    const csrf = session?.csrfToken || readCookie("aaroh_csrf_token");
+    try {
+      await fetch(`${API_BASE}/api/auth/logout`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          ...(csrf ? { "X-CSRF-Token": csrf } : {}),
+        },
+      });
+    } catch {
+      // ignore network error on sign out
+    } finally {
+      setSession(null);
+      setCurrentUser(null);
+      setSessionNotice("");
+      setGeoScope({ state: "", district: "" });
+      navigateTo("/");
+    }
   };
 
-  /* ---------------------------------------------------------
-     RISK
-  --------------------------------------------------------- */
+  if (authChecking) {
+    return (
+      <div className="auth-shell">
+        <div className="auth-card">
+          <div className="ops-state-box">Verifying active KAVACH operational session...</div>
+        </div>
+      </div>
+    );
+  }
 
-  const getRiskClass = (risk) => {
-    const value = String(risk || "").toUpperCase();
+  if (!currentUser || !session) {
+    return (
+      <AuthPanel
+        sessionNotice={sessionNotice}
+        onAuthenticated={handleAuthenticated}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+      />
+    );
+  }
 
-    if (value.includes("EXTREME")) return "risk-red";
-    if (value.includes("HIGH")) return "risk-orange";
-    if (value.includes("MODERATE")) return "risk-yellow";
+  const role = currentUser.role;
+  const canAccessAlerts = role === "ADMIN" || role === "DISASTER_MANAGEMENT_OFFICER";
+  const isAdmin = role === "ADMIN";
+  const canAccessAdminPanel = role === "ADMIN" || role === "DISASTER_MANAGEMENT_OFFICER";
 
-    return "risk-green";
-  };
+  const scopeDisplay = geoScope.district && geoScope.state
+    ? `${geoScope.district}, ${geoScope.state}`
+    : (geoScope.state || "All India");
 
-  const getRiskLabel = (risk) => {
-    const value = String(risk || "").toUpperCase();
-
-    if (value.includes("EXTREME")) return "EXTREME";
-    if (value.includes("HIGH")) return "HIGH";
-    if (value.includes("MODERATE")) return "MODERATE";
-
-    return "LOW";
-  };
+  const breadcrumbs = [
+    {
+      label: geoScope.state ? scopeDisplay : "National Overview",
+      path: "/",
+    },
+  ];
+  if (route.view === "hazard-detail") {
+    const hName = HAZARD_BY_SLUG[route.slug]?.hazardType || route.slug;
+    breadcrumbs.push({ label: "Hazard Intelligence", path: "/hazards/heatwave" });
+    breadcrumbs.push({ label: hName });
+  } else if (route.view === "alerts-incidents") {
+    breadcrumbs.push({ label: "Alerts & Incidents" });
+  } else if (route.view === "response") {
+    breadcrumbs.push({ label: "Response Operations" });
+  } else if (route.view === "field-reports") {
+    breadcrumbs.push({ label: "Field Reports" });
+  } else if (route.view === "notifications") {
+    breadcrumbs.push({ label: "Notifications" });
+  } else if (route.view === "admin") {
+    breadcrumbs.push({ label: "Administration" });
+  } else if (route.view === "brand-preview") {
+    breadcrumbs.push({ label: "Brand Specification" });
+  }
 
   return (
-    <div className="app">
+    <div className={`kavach-shell ${sidebarCollapsed ? "sidebar-is-collapsed" : ""}`}>
+      <KAVACHSidebar
+        activeNavId={route.navId}
+        onNavigate={navigateTo}
+        currentUser={currentUser}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+        unreadNotifications={unreadNotifications}
+        theme={theme}
+      />
 
-      {/* =====================================================
-          SIDEBAR
-      ===================================================== */}
+      <div className="kavach-main-column">
+        <KAVACHHeader
+          breadcrumbs={breadcrumbs}
+          onNavigate={navigateTo}
+          onBack={handleBack}
+          showBack={route.view !== "overview"}
+          streamStatus={streamStatus}
+          lastSyncAt={streamFreshness?.server_time || streamFreshness?.latest_ingestion_at}
+          unreadNotifications={unreadNotifications}
+          currentUser={currentUser}
+          onLogout={handleLogout}
+          geographyStates={geographyStates}
+          geoState={geoScope.state}
+          geoDistrict={geoScope.district}
+          onChangeGeoScope={handleChangeGeoScope}
+          onResetGeoScope={handleResetGeoScope}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+        />
 
-      <aside className="sidebar">
+        <main className="kavach-content">
+          {route.view === "overview" && (
+            <NationalOverview
+              onOpenHazard={(slug) => navigateTo(`/hazards/${slug}`)}
+              onNavigate={navigateTo}
+              syncTick={liveSyncTick}
+              geoState={geoScope.state}
+              geoDistrict={geoScope.district}
+              onChangeGeoScope={handleChangeGeoScope}
+              onResetGeoScope={handleResetGeoScope}
+              onSelectLocationForWeather={(locId) => {
+                setSelectedLocationId(locId);
+                navigateTo("/hazards/heatwave");
+              }}
+              session={session}
+            />
+          )}
 
-        <div className="sidebar-brand">
-          <div className="brand-mark">U</div>
+          {route.view === "hazard-detail" && (
+            <HazardDetailLayout
+              slug={route.slug}
+              onSelectHazard={(slug) => navigateTo(`/hazards/${slug}`)}
+              onBackToOverview={() => navigateTo("/")}
+              session={session}
+              currentUser={currentUser}
+              sessionCallbacks={sessionCallbacks}
+              weatherLocations={weatherLocations}
+              selectedLocationId={selectedLocationId}
+              onChangeLocationId={setSelectedLocationId}
+              liveHeatData={liveHeatData}
+              loadingWeather={loadingHeat}
+              forecast3dData={forecast3dData}
+              loading3d={forecast3dLoading}
+              forecast3dError={forecast3dError}
+              syncTick={liveSyncTick}
+              geoState={geoScope.state}
+              geoDistrict={geoScope.district}
+              onResetGeoScope={handleResetGeoScope}
+            />
+          )}
 
-          <div className="brand-text">
-            <strong>UDSS</strong>
-            <span>COMMAND CENTER</span>
-          </div>
-        </div>
-
-        <nav className="sidebar-nav">
-
-          <button
-            className="nav-item active"
-            onClick={() => scrollToSection("current")}
-          >
-            <span className="nav-icon">⌂</span>
-            <span>Overview</span>
-          </button>
-
-          <button
-            className="nav-item"
-            onClick={() => scrollToSection("current")}
-          >
-            <span className="nav-icon">⌖</span>
-            <span>Live Situation</span>
-          </button>
-
-          <button
-            className="nav-item"
-            onClick={() => scrollToSection("prediction")}
-          >
-            <span className="nav-icon">↗</span>
-            <span>Prediction</span>
-          </button>
-
-          <button
-            className="nav-item"
-            onClick={() => scrollToSection("health")}
-          >
-            <span className="nav-icon">+</span>
-            <span>Health Risk</span>
-          </button>
-
-          <button
-            className="nav-item"
-            onClick={() => scrollToSection("response")}
-          >
-            <span className="nav-icon">!</span>
-            <span>Response</span>
-          </button>
-
-        </nav>
-
-        <div className="sidebar-bottom">
-          <span className="system-dot"></span>
-          <span>System Online</span>
-        </div>
-
-      </aside>
-
-
-      {/* =====================================================
-          MAIN CONTENT
-      ===================================================== */}
-
-      <div className="main-content">
-
-        {/* HEADER */}
-
-        <header className="header">
-
-          <div className="header-title">
-
-            <div>
-              <h1>
-                UNIFIED DECISION SUPPORT SYSTEM
-              </h1>
-
-              <p className="header-subtitle">
-                UDSS COMMAND CENTER
-              </p>
-            </div>
-
-            <div className="location">
-              <span>📍</span>
-              <div>
-                <strong>Yamnampet</strong>
-                <small>Ghatkesar, Telangana</small>
+          {route.view === "alerts-incidents" && (
+            <div className="workspace-stack">
+              <div className="workspace-page-header">
+                <h1>Alerts &amp; Incident Management — {scopeDisplay}</h1>
+                <p>
+                  Unified multi-source alert review queue and operational incident lifecycle desk
+                  scoped to <strong>{scopeDisplay}</strong>.
+                </p>
+              </div>
+              {canAccessAlerts && (
+                <UnifiedAlertCentre
+                  session={session}
+                  currentUser={currentUser}
+                  sessionCallbacks={sessionCallbacks}
+                  syncTick={liveSyncTick}
+                  geoState={geoScope.state}
+                  geoDistrict={geoScope.district}
+                  onCreateIncidentFromAlert={(alert) => {
+                    setIncidentDraft({
+                      hazardCategory: alert.hazard_type || alert.hazard_category || "Heatwave",
+                      severity: alert.severity || "Moderate",
+                      title: `Incident: ${alert.title || alert.hazard_category}`,
+                      location: alert.region_name || alert.affected_location || "",
+                      linkedAlertId: alert.alert_id || "",
+                    });
+                    document
+                      .getElementById("incident-desk-section")
+                      ?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                />
+              )}
+              <div id="incident-desk-section">
+                <IncidentManagement
+                  session={session}
+                  currentUser={currentUser}
+                  sessionCallbacks={sessionCallbacks}
+                  formDraft={incidentDraft}
+                  onUpdateFormDraft={setIncidentDraft}
+                  syncTick={liveSyncTick}
+                  geoState={geoScope.state}
+                  geoDistrict={geoScope.district}
+                />
               </div>
             </div>
+          )}
 
-          </div>
-
-
-          <div className="status-bar">
-
-            <div className="status-item">
-              <span>Area Status</span>
-              <span className={`alert-pill ${overviewAlert.toLowerCase()}`}>
-                <span className="status-indicator-dot"></span>
-                {overviewAlert}
-              </span>
+          {route.view === "response" && (
+            <div className="workspace-stack">
+              <div className="workspace-page-header">
+                <h1>Response Operations — {scopeDisplay}</h1>
+                <p>
+                  Emergency resource inventory and inter-department task tracking scoped to{" "}
+                  <strong>{scopeDisplay}</strong>.
+                </p>
+              </div>
+              <ResourceManagementPanel
+                session={session}
+                currentUser={currentUser}
+                sessionCallbacks={sessionCallbacks}
+                geoState={geoScope.state}
+                geoDistrict={geoScope.district}
+              />
+              <DepartmentTasksPanel
+                session={session}
+                currentUser={currentUser}
+                sessionCallbacks={sessionCallbacks}
+                geoState={geoScope.state}
+                geoDistrict={geoScope.district}
+              />
             </div>
+          )}
 
-            <div className="status-item">
-              <span>Live WBGT</span>
-              <strong>{Number(liveWBGT).toFixed(1)}°C</strong>
+          {route.view === "field-reports" && (
+            <div className="workspace-stack">
+              <div className="workspace-page-header">
+                <h1>Field Reports &amp; Ground Evidence — {scopeDisplay}</h1>
+                <p>
+                  Responder situational submissions and verified attachments scoped to{" "}
+                  <strong>{scopeDisplay}</strong>.
+                </p>
+              </div>
+              <FieldReportsPanel
+                session={session}
+                currentUser={currentUser}
+                sessionCallbacks={sessionCallbacks}
+                geoState={geoScope.state}
+                geoDistrict={geoScope.district}
+              />
             </div>
+          )}
 
-            <div className="status-item">
-              <span>Projected Admissions (+3D)</span>
-              <strong>
-                +{cityStatus.projectedAdmissions}
-                <small className="status-subtext">Demo Baseline</small>
-              </strong>
+          {route.view === "notifications" && (
+            <div className="workspace-stack">
+              <div className="workspace-page-header">
+                <h1>Operational Notifications &amp; Channel Delivery</h1>
+                <p>
+                  In-app escalation notifications, channel preferences, and adapter dispatch logs.
+                </p>
+              </div>
+              <NotificationsPanel
+                session={session}
+                currentUser={currentUser}
+                sessionCallbacks={sessionCallbacks}
+                onUnreadCountChange={setUnreadNotifications}
+                syncTick={liveSyncTick}
+              />
             </div>
+          )}
 
-          </div>
-
-        </header>
-
-
-        {/* =====================================================
-            DASHBOARD
-        ===================================================== */}
-
-        <main className="dashboard">
-
-
-          {/* ===================================================
-              01 CURRENT SITUATION
-          =================================================== */}
-
-          <section
-            id="current"
-            className="dashboard-section"
-          >
-
-            <div className="section-divider">
-              <span>01</span>
-              <strong>CURRENT SITUATION</strong>
-            </div>
-
-
-            <div className="current-grid">
-
-              {/* MAP */}
-
-              <section className="map-panel">
-
-                <div className="panel-heading">
-                  <div>
-                    <h2>GIS MAP</h2>
-                    <span>
-                      Yamnampet • Ghatkesar • Telangana
-                    </span>
-                  </div>
-
-                  <span className="map-status">
-                    LIVE AREA
-                  </span>
+          {route.view === "admin" && (
+            canAccessAdminPanel ? (
+              <div className="workspace-stack">
+                <div className="workspace-page-header">
+                  <h1>Administration &amp; Source Governance</h1>
+                  <p>
+                    Data source configuration, ingestion scheduling, regional summaries, and RBAC user management.
+                  </p>
                 </div>
-
-
-                <div className="layers">
-
-                  <strong>Map Layers</strong>
-
-                  <label className={activeLayer === "heat" ? "layer-label active" : "layer-label"}>
-                    <input
-                      type="radio"
-                      name="layer"
-                      checked={activeLayer === "heat"}
-                      onChange={() => setActiveLayer("heat")}
-                    />
-                    Ward Heat Index
-                  </label>
-
-                  <label className={activeLayer === "health" ? "layer-label active" : "layer-label"}>
-                    <input
-                      type="radio"
-                      name="layer"
-                      checked={activeLayer === "health"}
-                      onChange={() => setActiveLayer("health")}
-                    />
-                    Health Risk Overlay
-                  </label>
-
-                  <label className={activeLayer === "power" ? "layer-label active" : "layer-label"}>
-                    <input
-                      type="radio"
-                      name="layer"
-                      checked={activeLayer === "power"}
-                      onChange={() => setActiveLayer("power")}
-                    />
-                    Power Grid Vulnerability
-                  </label>
-
-                </div>
-
-
-                <div className="map-box">
-
-                  {/* Real OpenStreetMap Base */}
-                  <iframe
-                    title="Yamnampet Ghatkesar Map"
-                    src="https://www.openstreetmap.org/export/embed.html?bbox=78.62%2C17.42%2C78.71%2C17.49&layer=mapnik&marker=17.4547%2C78.6611"
-                    className="real-map"
+                <SourceHealthPanel
+                  session={session}
+                  currentUser={currentUser}
+                  sessionCallbacks={sessionCallbacks}
+                  onAfterIngest={() => setLiveSyncTick((t) => t + 1)}
+                  syncTick={liveSyncTick}
+                />
+                <HazardMonitoringPanel
+                  selectedLocationId={selectedLocationId}
+                  onChangeLocationId={setSelectedLocationId}
+                  locations={weatherLocations}
+                  liveData={liveHeatData}
+                  forecast3dData={forecast3dData}
+                  loadingWeather={loadingHeat}
+                  syncTick={liveSyncTick}
+                />
+                {isAdmin && (
+                  <AdminUsersPanel
+                    session={session}
+                    currentUser={currentUser}
+                    sessionCallbacks={sessionCallbacks}
                   />
-
-                  {/* Reactive Map Layer 1: Heat Index */}
-                  {activeLayer === "heat" && (
-                    <>
-                      <div className="map-overlay heat-map-overlay">
-                        <div className="overlay-header">
-                          <span className="overlay-badge-dot heat"></span>
-                          <strong>WARD HEAT INDEX • PILOT SECTOR</strong>
-                        </div>
-                        <span className="overlay-sub">
-                          Live WBGT: {Number(liveWBGT).toFixed(1)}°C • Status: {getRiskLabel(currentRisk)}
-                        </span>
-                      </div>
-
-                      <div className={`map-visual-layer heat-layer ${getRiskClass(currentRisk)}`}>
-                        <div className="thermal-halo"></div>
-                        <div className="thermal-pulse"></div>
-                        <div className="sensor-marker-pin">
-                          <span className="sensor-pin-icon">📡</span>
-                          <span className="sensor-pin-label">
-                            Yamnampet AWS ({liveData ? `${liveData.current.temperature}°C` : `${weatherData.temperature}°C`})
-                          </span>
-                        </div>
-                      </div>
-                    </>
-                  )}
-
-                  {/* Reactive Map Layer 2: Health Risk Overlay */}
-                  {activeLayer === "health" && (
-                    <>
-                      <div className="map-overlay health-map-overlay">
-                        <div className="overlay-header">
-                          <span className="overlay-badge-dot health"></span>
-                          <strong>HEALTH SURVEILLANCE OVERLAY</strong>
-                        </div>
-                        <span className="overlay-sub">
-                          Prototype Facilities • Surge Buffer Zone
-                        </span>
-                      </div>
-
-                      <div className="map-visual-layer health-layer">
-                        <div className="facility-marker hospital-marker">
-                          <span className="facility-icon">🏥</span>
-                          <span className="facility-label">Ghatkesar PHC / Hospital</span>
-                        </div>
-                        <div className="facility-marker cooling-marker">
-                          <span className="facility-icon">❄️</span>
-                          <span className="facility-label">Designated Cooling Shelter</span>
-                        </div>
-                        <div className="vulnerability-zone"></div>
-                      </div>
-                    </>
-                  )}
-
-                  {/* Reactive Map Layer 3: Power Grid Vulnerability */}
-                  {activeLayer === "power" && (
-                    <>
-                      <div className="map-overlay power-map-overlay">
-                        <div className="overlay-header">
-                          <span className="overlay-badge-dot power"></span>
-                          <strong>POWER GRID VULNERABILITY</strong>
-                        </div>
-                        <span className="overlay-sub">
-                          Prototype Feeder Circuits • Peak Cooling Load
-                        </span>
-                      </div>
-
-                      <div className="map-visual-layer power-layer">
-                        <div className="facility-marker substation-marker">
-                          <span className="facility-icon">⚡</span>
-                          <span className="facility-label">Ghatkesar 33/11kV Substation</span>
-                        </div>
-                        <div className="feeder-circuit feeder-north"></div>
-                        <div className="feeder-circuit feeder-east"></div>
-                        <div className="grid-stress-zone"></div>
-                      </div>
-                    </>
-                  )}
-
-                  {/* Pilot Area Location Marker */}
-                  <div className="location-marker">
-                    <span>📍</span>
-                    <div>
-                      <strong>Yamnampet</strong>
-                      <small>Pilot Command Node</small>
-                    </div>
-                  </div>
-
-                  {/* Dynamic Map Legend */}
-                  <div className="map-legend">
-
-                    <strong>
-                      {activeLayer === "heat" && "MAP LEGEND • HEAT INDEX"}
-                      {activeLayer === "health" && "MAP LEGEND • HEALTH OVERLAY"}
-                      {activeLayer === "power" && "MAP LEGEND • POWER GRID"}
-                    </strong>
-
-                    {activeLayer === "heat" && (
-                      <>
-                        <div>
-                          <span className={`legend-dot ${getRiskClass(currentRisk)}`}></span>
-                          Thermal Stress Zone ({getRiskLabel(currentRisk)})
-                        </div>
-                        <div>
-                          <span className="legend-dot station"></span>
-                          Pilot AWS Sensor Station
-                        </div>
-                        <div>
-                          <span className="legend-dot hotspot"></span>
-                          Thermal Hotspot Radius
-                        </div>
-                      </>
-                    )}
-
-                    {activeLayer === "health" && (
-                      <>
-                        <div>
-                          <span className="legend-dot hospital"></span>
-                          Primary Health Centre (Ghatkesar)
-                        </div>
-                        <div>
-                          <span className="legend-dot cooling"></span>
-                          Designated Cooling Shelter
-                        </div>
-                        <div>
-                          <span className="legend-dot surge-zone"></span>
-                          Surge Vulnerability Sector (Demo)
-                        </div>
-                      </>
-                    )}
-
-                    {activeLayer === "power" && (
-                      <>
-                        <div>
-                          <span className="legend-dot substation"></span>
-                          33/11kV Distribution Substation
-                        </div>
-                        <div>
-                          <span className="legend-dot feeder"></span>
-                          High-Load Feeder Circuit
-                        </div>
-                        <div>
-                          <span className="legend-dot grid-alert"></span>
-                          Peak Load Stress Buffer (Demo)
-                        </div>
-                      </>
-                    )}
-
-                  </div>
-
-                </div>
-
-              </section>
-
-
-              {/* CURRENT WEATHER */}
-
-              <section className="analytics">
-
-                <div className="card">
-
-                  <div className="card-header-with-badge">
-                    <h3>METEOROLOGICAL ENGINE</h3>
-                    <span className="live-sensor-badge">
-                      <span className="live-dot"></span> LIVE TELEMETRY
-                    </span>
-                  </div>
-
-                  <div className="metrics">
-
-                    <div className="metric">
-                      <span>Current Temp</span>
-                      <strong>
-                        {liveData
-                          ? `${liveData.current.temperature}°C`
-                          : `${weatherData.temperature}°C`}
-                      </strong>
-                      <small className="metric-tag">Station Sensor</small>
-                    </div>
-
-                    <div className="metric">
-                      <span>Relative Humidity</span>
-                      <strong>
-                        {liveData
-                          ? `${liveData.current.humidity}%`
-                          : `${weatherData.humidity}%`}
-                      </strong>
-                      <small className="metric-tag">Relative 2m</small>
-                    </div>
-
-                    <div className="metric">
-                      <span>Current WBGT</span>
-                      <strong>
-                        {liveData
-                          ? `${liveData.current.wbgt}°C`
-                          : `${weatherData.wbgt}°C`}
-                      </strong>
-                      <small className="metric-tag">Live Sensor WBGT</small>
-                    </div>
-
-                    <div className="metric">
-                      <span>Est. UTCI</span>
-                      <strong>
-                        {weatherData.utci}°C
-                      </strong>
-                      <small className="metric-tag">Biometeorology Model</small>
-                    </div>
-
-                  </div>
-
-
-                  {/* DYNAMIC RISK */}
-
-                  <div className="risk-panel">
-
-                    <div
-                      className={`risk-circle ${getRiskClass(
-                        currentRisk
-                      )}`}
-                    >
-                      <span></span>
-                    </div>
-
-                    <div className="risk-text">
-
-                      <span>THERMAL RISK (LIVE)</span>
-
-                      <strong>
-                        {getRiskLabel(currentRisk)}
-                      </strong>
-
-                      <small>
-                        Calculated from live station conditions
-                      </small>
-
-                    </div>
-
-                  </div>
-
-
-                  {loading && (
-                    <small className="connection-status">
-                      Connecting to UDSS engine...
-                    </small>
-                  )}
-
-                </div>
-
-              </section>
-
-            </div>
-
-          </section>
-
-
-          {/* ===================================================
-              02 PREDICTION & ANALYTICS
-          =================================================== */}
-
-          <section
-            id="prediction"
-            className="dashboard-section"
-          >
-
-            <div className="section-divider">
-              <span>02</span>
-              <strong>PREDICTION & ANALYTICS</strong>
-            </div>
-
-
-            <div className="analytics-grid">
-
-              {/* ML */}
-
-              <div className="card ml-card">
-
-                <div className="card-header-with-badge">
-                  <h3>ML TEMPERATURE PREDICTION</h3>
-                  <span className="ai-badge">AI FORECAST MODEL</span>
-                </div>
-
-                <div className="metrics">
-
-                  <div className="metric">
-                    <span>Predicted Tomorrow Max</span>
-
-                    <strong>
-                      {liveData
-                        ? `${liveData.prediction.temperature}°C`
-                        : "--"}
-                    </strong>
-                    <small className="metric-tag">Random Forest Model</small>
-                  </div>
-
-                  <div className="metric">
-                    <span>Peak Forecast</span>
-
-                    <strong>
-                      {liveData
-                        ? `${liveData.forecast.temperature}°C`
-                        : "--"}
-                    </strong>
-                    <small className="metric-tag">Meteo Daily Max</small>
-                  </div>
-
-                  <div className="metric">
-                    <span>Forecast Humidity</span>
-
-                    <strong>
-                      {liveData
-                        ? `${liveData.forecast.humidity}%`
-                        : "--"}
-                    </strong>
-                    <small className="metric-tag">At Peak Hour</small>
-                  </div>
-
-                </div>
-
-              </div>
-
-
-              {/* TOMORROW */}
-
-              <div className="card tomorrow-card">
-
-                <div className="card-header-with-badge">
-                  <h3>TOMORROW THERMAL STRESS</h3>
-                  <span className="forecast-badge">PEAK DAY FORECAST</span>
-                </div>
-
-                <div className="metrics">
-
-                  <div className="metric">
-                    <span>Tomorrow Peak WBGT</span>
-
-                    <strong>
-                      {liveData
-                        ? `${liveData.thermal_stress.wbgt}°C`
-                        : "--"}
-                    </strong>
-                    <small className="metric-tag">Peak Forecast</small>
-                  </div>
-
-                  <div className="metric">
-                    <span>Risk Level</span>
-
-                    <strong>
-                      <span className={`risk-pill ${getRiskClass(tomorrowRisk)}`}>
-                        {getRiskLabel(tomorrowRisk)}
-                      </span>
-                    </strong>
-                    <small className="metric-tag">NDMA Threshold</small>
-                  </div>
-
-                  <div className="metric">
-                    <span>Peak Time</span>
-
-                    <strong>
-                      {liveData?.forecast?.peak_time
-                        ? formatPeakTime(liveData.forecast.peak_time)
-                        : "--"}
-                    </strong>
-                    <small className="metric-tag">Peak Thermal Hour</small>
-                  </div>
-
-                </div>
-
-              </div>
-
-            </div>
-
-
-            {/* HEALTH */}
-
-            <div
-              id="health"
-              className="health-section"
-            >
-
-              <div className="card health-card">
-
-                <div className="card-header-with-badge">
-                  <div>
-                    <h3>HEALTH SURVEILLANCE & SURGE BUFFER</h3>
-                    <span className="card-subheading">
-                      Pilot Reference Estimates (Demonstration Baseline)
-                    </span>
-                  </div>
-                  <span className="prototype-badge">DEMO PROJECTION BASELINE</span>
-                </div>
-
-                <div className="metrics">
-
-                  <div className="metric">
-                    <span>Projected ICU Demand</span>
-                    <strong>
-                      {healthData.projectedICUDemand}%
-                    </strong>
-                    <small className="metric-tag">Surge Estimate</small>
-                  </div>
-
-                  <div className="metric">
-                    <span>ER Heatstroke Logs</span>
-                    <strong>
-                      {healthData.erHeatstrokeLogs}
-                    </strong>
-                    <small className="metric-tag">24h Surveillance Baseline</small>
-                  </div>
-
-                  <div className="metric">
-                    <span>Ambulance Anomaly</span>
-                    <strong>
-                      {healthData.ambulanceAnomaly}%
-                    </strong>
-                    <small className="metric-tag">Deviation Index</small>
-                  </div>
-
-                </div>
-
-              </div>
-
-            </div>
-
-          </section>
-
-
-          {/* ===================================================
-              03 RESPONSE & ACTION
-          =================================================== */}
-
-          <section
-            id="response"
-            className="dashboard-section"
-          >
-
-            <div className="section-divider">
-              <span>03</span>
-              <strong>RESPONSE & ACTION</strong>
-            </div>
-
-
-            <div className="response-grid">
-
-              <div className="card action-card">
-
-                <div className="card-header-with-badge">
-                  <h3>ACTION DISPATCH MATRIX</h3>
-                  <span className="command-badge">COMMAND ACTIONS</span>
-                </div>
-
-                <div className="actions">
-
-                  <button
-                    className="action-btn-danger"
-                    onClick={() => {
-                      setAlertOverride("RED");
-                      handleAction("HAP Stage 2 activated — Emergency heat alert broadcast dispatched");
-                    }}
-                  >
-                    <span className="action-btn-icon">⚠️</span>
-                    Trigger HAP Stage 2
-                  </button>
-
-                  <button
-                    className="action-btn-tactical"
-                    onClick={() =>
-                      handleAction(
-                        "IVR Broadcast queued — 1,240 vulnerable users in Yamnampet sector"
-                      )
-                    }
-                  >
-                    <span className="action-btn-icon">📢</span>
-                    Send IVR Broadcast
-                  </button>
-
-                  <button
-                    className="action-btn-tactical"
-                    onClick={() =>
-                      handleAction(
-                        "47 ASHA field workers notified in Ghatkesar cluster"
-                      )
-                    }
-                  >
-                    <span className="action-btn-icon">👥</span>
-                    Notify ASHA Network
-                  </button>
-
-                  <button
-                    className="action-btn-tactical"
-                    onClick={() =>
-                      handleAction(
-                        "Grid response request dispatched — Substation load caps enabled"
-                      )
-                    }
-                  >
-                    <span className="action-btn-icon">⚡</span>
-                    Adjust Grid Caps
-                  </button>
-
-                  <button
-                    className="action-btn-reset"
-                    onClick={() => {
-                      setAlertOverride(null);
-                      setMessage("Alert level reset to live station status");
-                    }}
-                  >
-                    <span className="action-btn-icon">↺</span>
-                    Reset Alert
-                  </button>
-
-                </div>
-
-                {message && (
-                  <div className="action-message">
-                    <span className="message-icon">✓</span>
-                    <span>{message}</span>
-                  </div>
                 )}
-
               </div>
-
-
-              {/* RISK SCALE */}
-
-              <div className="card risk-scale-card">
-
-                <h3>RISK SCALE</h3>
-
-                <div className="risk-scale">
-
-                  <div>
-                    <span className="scale-circle green"></span>
-                    <span>LOW</span>
-                  </div>
-
-                  <div>
-                    <span className="scale-circle yellow"></span>
-                    <span>MODERATE</span>
-                  </div>
-
-                  <div>
-                    <span className="scale-circle orange"></span>
-                    <span>HIGH</span>
-                  </div>
-
-                  <div>
-                    <span className="scale-circle red"></span>
-                    <span>EXTREME</span>
-                  </div>
-
-                </div>
-
+            ) : (
+              <div className="ops-card">
+                <h3>Access Restricted</h3>
+                <p className="ops-subtitle">
+                  Administration &amp; source governance requires <strong>ADMIN</strong> or{" "}
+                  <strong>DISASTER_MANAGEMENT_OFFICER</strong> role permissions.
+                </p>
+                <button type="button" className="btn-ops-primary" onClick={() => navigateTo("/")}>
+                  Return to National Overview
+                </button>
               </div>
+            )
+          )}
 
-            </div>
-
-          </section>
-
+          {route.view === "brand-preview" && <BrandPreviewPanel />}
         </main>
-
       </div>
-
     </div>
   );
 }
-
-export default App;

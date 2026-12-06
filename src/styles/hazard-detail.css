@@ -1,0 +1,305 @@
+/* ==========================================================================
+   KAVACH Phase 7B: Hazard Intelligence Suite (Sculpted Neumorphic Depth)
+   ========================================================================== */
+
+.hazard-detail-page {
+  gap: 24px;
+}
+
+/* ---------- Quick Switcher Strip ---------- */
+
+.hazard-switcher-strip {
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  padding: 10px 12px;
+  box-shadow: var(--shadow-inset);
+  gap: 8px;
+}
+
+.hazard-switch-pill {
+  background: var(--surface-elevated-grad);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-highlight);
+  border-radius: 999px;
+  padding: 7px 14px;
+  box-shadow: var(--shadow-raised-sm);
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+}
+
+.hazard-switch-pill:hover {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border-color: var(--accent-border);
+  transform: translateY(-1px);
+}
+
+.hazard-switch-pill.active,
+.hazard-switch-pill.back-pill:hover {
+  background: var(--accent-primary-grad);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: var(--shadow-raised-sm), var(--shadow-accent-glow);
+}
+
+/* ---------- Section A: Hero Card ---------- */
+
+.hazard-hero-card {
+  background: var(--surface-elevated-grad);
+  border: 1px solid var(--border-highlight);
+  border-top: 5px solid var(--accent-primary);
+  border-radius: 24px;
+  padding: 26px 28px;
+  box-shadow: var(--shadow-raised-lg);
+  color: var(--text-primary);
+}
+
+.hazard-hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface-inset);
+  box-shadow: var(--shadow-inset-sm);
+  color: var(--accent-text);
+}
+
+.hazard-hero-title-group h1,
+.hazard-hero-card h1 {
+  color: var(--text-heading);
+  font-weight: 800;
+}
+
+.hazard-hero-summary {
+  color: var(--text-secondary);
+}
+
+.hazard-hero-status-box,
+.hazard-hero-submetrics > div {
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 12px 14px;
+  box-shadow: var(--shadow-inset-sm);
+}
+
+.hazard-hero-filter-row {
+  border-top-color: var(--border-subtle);
+}
+
+/* ---------- Section B: Current Conditions & Telemetry ---------- */
+
+.heat-telemetry-panel,
+.hazard-event-card,
+.mini-alert-item,
+.source-attr-item {
+  background: var(--surface-elevated-grad);
+  border: 1px solid var(--border-highlight);
+  border-radius: 18px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow-raised-sm);
+  color: var(--text-primary);
+}
+
+.telemetry-stat {
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 12px 14px;
+  box-shadow: var(--shadow-inset-sm);
+}
+
+.telemetry-stat span,
+.hazard-event-meta,
+.source-attr-meta,
+.freshness-ts,
+.source-attr-empty {
+  color: var(--text-muted);
+}
+
+.telemetry-stat strong,
+.subsection-title,
+.table-primary-text {
+  color: var(--text-heading);
+}
+
+.hazard-event-desc {
+  color: var(--text-secondary);
+}
+
+/* ---------- Section C: Future Outlook & Forecast Cards ---------- */
+
+.tomorrow-ml-summary,
+.forecast-day-box,
+.non-forecast-box,
+.validity-window-row {
+  background: var(--surface-elevated-grad);
+  border: 1px solid var(--border-highlight);
+  border-radius: 18px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow-raised-sm);
+  color: var(--text-primary);
+}
+
+.forecast-day-kicker,
+.tomorrow-date-tag {
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.forecast-source-note,
+.model-registry-strip {
+  color: var(--text-muted);
+}
+
+.model-registry-pill {
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 10px 14px;
+  box-shadow: var(--shadow-inset-sm);
+  color: var(--text-secondary);
+}
+
+.limitations-callout {
+  background: var(--status-warn-bg);
+  border: 1px solid var(--status-warn);
+  border-radius: 14px;
+  padding: 12px 16px;
+  color: var(--status-warn);
+}
+
+/* ---------- Section D: Impact Assessment ---------- */
+
+.impact-box {
+  background: var(--surface-elevated-grad);
+  border: 1px solid var(--border-highlight);
+  border-radius: 18px;
+  padding: 18px 20px;
+  box-shadow: var(--shadow-raised-sm);
+  color: var(--text-secondary);
+}
+
+.impact-box h4 {
+  color: var(--text-heading);
+}
+
+.impact-box.observed {
+  border-left: 4px solid var(--sev-high);
+}
+
+.impact-box.potential {
+  border-left: 4px solid var(--sev-moderate);
+}
+
+.impact-box.model {
+  border-left: 4px solid var(--accent-primary);
+}
+
+.impact-box.historical {
+  border-left: 4px solid var(--status-info);
+}
+
+.impact-tag {
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-heading);
+  box-shadow: var(--shadow-inset-sm);
+  border-radius: 999px;
+}
+
+.impact-stat-line,
+.impact-states-line {
+  color: var(--text-secondary);
+}
+
+/* ---------- Section E: Prevention Guidance ---------- */
+
+.phase-tabs-row {
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 8px;
+  box-shadow: var(--shadow-inset-sm);
+}
+
+.phase-tabs-row .btn-ops-secondary.active,
+.phase-tabs-row button[aria-selected="true"] {
+  background: var(--accent-primary-grad);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: var(--shadow-raised-sm), var(--shadow-accent-glow);
+}
+
+.phase-content-panel {
+  background: var(--surface-elevated-grad);
+  border: 1px solid var(--border-highlight);
+  border-radius: 18px;
+  padding: 18px 20px;
+  box-shadow: var(--shadow-raised-sm);
+  color: var(--text-secondary);
+}
+
+.guidance-bullet-list li {
+  color: var(--text-secondary);
+}
+
+/* ---------- Section F: Authority Action Plan & Implementation Tracker ---------- */
+
+.advisory-action-card {
+  background: var(--surface-elevated-grad);
+  border: 1px solid var(--border-highlight);
+  border-radius: 18px;
+  padding: 18px;
+  box-shadow: var(--shadow-raised-sm);
+  color: var(--text-primary);
+}
+
+.advisory-code {
+  background: var(--surface-inset);
+  color: var(--accent-text);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-inset-sm);
+  border-radius: 8px;
+}
+
+.advisory-pill {
+  background: var(--surface-inset);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+}
+
+.tracker-create-form,
+.tracker-update-form,
+.tracker-history-box {
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow-inset-sm);
+}
+
+.tracker-history-list li {
+  border-bottom-color: var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+/* ---------- Methodology Drawer ---------- */
+
+.methodology-drawer {
+  background: var(--surface-elevated-grad);
+  border: 1px solid var(--border-highlight);
+  border-radius: 22px;
+  padding: 22px 24px;
+  box-shadow: var(--shadow-raised);
+  color: var(--text-primary);
+}
+
+@media (max-width: 720px) {
+  .hazard-hero-card,
+  .methodology-drawer {
+    border-radius: 18px;
+    padding: 18px;
+  }
+}
